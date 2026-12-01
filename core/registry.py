@@ -34,6 +34,7 @@ FIELD_FEATURES: dict[str, str] = {
 
 def _platform_meta() -> dict | None:
     """返回机器人页字段所在的元数据节点，结构不符时返回 None。"""
+    # CONFIG_METADATA_2 是宿主内部结构，没有公开替代；宿主升级时须复核节点路径。
     try:
         from astrbot.core.config.default import CONFIG_METADATA_2
     except Exception:
@@ -106,9 +107,7 @@ def _prune_backups(path: str) -> None:
     folder = os.path.dirname(path) or "."
     prefix = f"{os.path.basename(path)}.bak-"
     try:
-        entries = sorted(
-            name for name in os.listdir(folder) if name.startswith(prefix)
-        )
+        entries = sorted(name for name in os.listdir(folder) if name.startswith(prefix))
     except OSError as exc:
         logger.warning("读取备份目录失败：%s", exc)
         return

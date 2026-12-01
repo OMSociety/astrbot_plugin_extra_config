@@ -10,7 +10,7 @@ from astrbot.api.message_components import Plain
 from astrbot.api.provider import ProviderRequest
 from astrbot.api.star import Context, Star
 
-from .core import hints
+from .core import hints, violation
 from .core.parts import MARKER, split_parts, truncate
 from .core.plaintext import clean_markdown
 from .core.registry import (
@@ -24,15 +24,17 @@ from .core.registry import (
 
 _EXTRA_PARTS = "_extra_config_split_parts"
 _SPLIT_INTERVAL = 0.8
-_BOUNCE_TIMES = 2
+_DEFAULT_BOUNCE_TIMES = 2
+_MAX_BOUNCE_TIMES = 5
 
 _PART_RULE = (
     "如果回复内容较长，请用 {marker} 把回复分成多条消息，每条不超过 {limit} 字；"
     "不需要分条时不要出现这个标记。"
 )
-_REWRITE_SYSTEM = (
-    "把用户给出的回复重新组织：不新增事实，不改变结论与语气；"
-    "每条消息不超过 {limit} 字，多条之间用 {marker} 分隔。只输出正文。"
+_REWRITE_SYSTEM = "把下面的回复拆成多条，每条不超过 {limit} 字，条与条之间用 {marker} 分隔。只输出正文。"
+_VIOLATION_SYSTEM = (
+    "你上一条回复被平台判定内容违规、未能发出。请改写后重发："
+    "避开可能导致违规的表述，只输出正文，不要解释改了什么。"
 )
 
 
@@ -110,6 +112,14 @@ class ExtraConfigPlugin(Star):
         except (TypeError, ValueError):
             return 0
 
+    def _bounce_times(self) -> int:
+        """超长打回与违规打回共用的次数上限。"""
+        try:
+            value = int(self._option("bounce_times", _DEFAULT_BOUNCE_TIMES))
+        except (TypeError, ValueError):
+            return _DEFAULT_BOUNCE_TIMES
+        return max(1, min(value, _MAX_BOUNCE_TIMES))
+
     @filter.on_llm_request()
     async def on_llm_request(self, event: AstrMessageEvent, req: ProviderRequest):
         """把该机器人的附加提示词与分条约定追加到系统提示词末尾。"""
@@ -137,6 +147,12 @@ class ExtraConfigPlugin(Star):
     @filter.on_decorating_result()
     async def on_decorating_result(self, event: AstrMessageEvent):
         """把该机器人回复中的 Markdown 清理为纯文本，并按约定拆条或打回重写。"""
+        if self._option("enable_violation_bounce", False):
+            try:
+                self._install_guard(event)
+            except Exception:
+                logger.warning("包装发送失败处理失败", exc_info=True)
+
         conf = self._bot_conf(event)
         result = event.get_result()
         chain = getattr(result, "chain", None) if result is not None else None
@@ -186,10 +202,63 @@ class ExtraConfigPlugin(Star):
         if self._option("debug", False):
             logger.info("回复 %s 字，分为 %s 条", len(text), len(parts))
 
+    def _install_guard(self, event: AstrMessageEvent) -> None:
+        """给本条事件的发送包一层违规打回，额度与超长打回共用「打回次数」。"""
+        if event.get_extra(violation.BUDGET_EXTRA, None) is None:
+            event.set_extra(violation.BUDGET_EXTRA, self._bounce_times())
+        umo = event.unified_msg_origin
+
+        async def rebuild(message: MessageChain, text: str):
+            return await self._rewrite_violation(umo, message, text)
+
+        violation.install_guard(event, rebuild)
+
+    async def _rewrite_violation(self, umo: str, message: MessageChain, text: str):
+        """把被平台判违规的回复打回给模型改写，返回可重发的消息链。"""
+        try:
+            provider = await self.context.get_using_provider_async(umo=umo)
+        except Exception:
+            logger.warning("获取当前模型失败，违规回复不再重发", exc_info=True)
+            return None
+        if provider is None:
+            return None
+
+        try:
+            resp = await provider.text_chat(
+                prompt=text,
+                system_prompt=_VIOLATION_SYSTEM,
+                contexts=[],
+            )
+        except Exception:
+            logger.warning("违规回复打回改写失败", exc_info=True)
+            return None
+
+        candidate = (getattr(resp, "completion_text", "") or "").strip()
+        if not candidate or candidate == text:
+            return None
+        logger.info("回复被判违规，已打回改写后重发")
+        return self._rebuild_chain(message, candidate)
+
+    @staticmethod
+    def _rebuild_chain(message: MessageChain, text: str) -> MessageChain:
+        """用改写文本替换链里第一段文本，图片等非文本组件保持原位。"""
+        chain = []
+        replaced = False
+        for comp in message.chain:
+            if not isinstance(comp, Plain):
+                chain.append(comp)
+                continue
+            if not replaced:
+                chain.append(Plain(text))
+                replaced = True
+        return MessageChain(chain)
+
     async def _rewrite(self, event: AstrMessageEvent, text: str, limit: int) -> str:
         """把超长回复打回给模型，要求按标记重写成多条。"""
         try:
-            provider = self.context.get_using_provider(umo=event.unified_msg_origin)
+            provider = await self.context.get_using_provider_async(
+                umo=event.unified_msg_origin,
+            )
         except Exception:
             logger.warning("获取当前模型失败，超长回复保持原样", exc_info=True)
             return text
@@ -198,7 +267,7 @@ class ExtraConfigPlugin(Star):
 
         system_prompt = _REWRITE_SYSTEM.format(marker=MARKER, limit=limit)
         best = text
-        for attempt in range(_BOUNCE_TIMES):
+        for attempt in range(self._bounce_times()):
             try:
                 resp = await provider.text_chat(
                     prompt=text,

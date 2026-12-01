@@ -25,7 +25,9 @@ def test_heading():
 
 
 def test_emphasis():
-    assert clean_markdown("**重点** 和 *斜体* 以及 ~~删除~~") == "重点 和 斜体 以及 删除"
+    assert (
+        clean_markdown("**重点** 和 *斜体* 以及 ~~删除~~") == "重点 和 斜体 以及 删除"
+    )
     assert clean_markdown("这是_强调_的文字") == "这是强调的文字"
     assert clean_markdown("***加粗斜体***") == "加粗斜体"
 

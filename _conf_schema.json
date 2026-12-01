@@ -17,6 +17,23 @@
     "default": false,
     "hint": "启用后，机器人的「单轮字数上限」字段出现在机器人页；超出上限的回复会被打回，要求模型按分条标记重写，最多两次，仍超限则截断。"
   },
+  "enable_violation_bounce": {
+    "description": "违规打回重写",
+    "type": "bool",
+    "default": false,
+    "hint": "启用后，回复被平台判定内容违规拒发时，打回模型改写后重发；每次触发多消耗一次模型请求。"
+  },
+  "bounce_times": {
+    "description": "打回次数",
+    "type": "int",
+    "default": 2,
+    "slider": {
+      "min": 1,
+      "max": 5,
+      "step": 1
+    },
+    "hint": "回复超长或被判违规时，最多让模型改写几次。"
+  },
   "debug": {
     "description": "调试日志",
     "type": "bool",

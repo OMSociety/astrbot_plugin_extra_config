@@ -1,6 +1,6 @@
 # AGENTS.md
 
-AstrBot 插件 `astrbot_plugin_extra_config`（显示名「平台实例附加配置」）。按「机器人」（AstrBot 的 platform 实例）维度提供三项配置：附加提示词、Markdown 格式清理、单轮字数上限（超长回复打回）。
+AstrBot 插件 `astrbot_plugin_extra_config`（显示名「平台实例附加配置」）。按「机器人」（AstrBot 的 platform 实例）维度提供三项配置：附加提示词、Markdown 格式清理、单轮字数上限（超长回复打回）；另有插件级开关把平台判违规的回复打回改写后重发。
 
 本文件只记录本仓库特有的、工具管不住的事实。
 
@@ -21,6 +21,7 @@ python -m pytest tests -q
 | `core/hints.py` | 机器人页字段说明文案；包装核心的元数据转换，把文案还原为字面文本 |
 | `core/plaintext.py` | Markdown 转纯文本 |
 | `core/parts.py` | `[分条]` 标记拆分与单段截断 |
+| `core/violation.py` | 违规拒发的判定与发送包装：关键词匹配、幂等包装、改写额度 |
 | `tests/` | 纯函数测试，不依赖宿主 |
 
 ## 不可违反的约定
@@ -35,6 +36,8 @@ python -m pytest tests -q
 8. **后续分段在 `after_message_sent` 补发。** 宿主的分段回复开关是全局设置、不能按机器人打开，插件不得去改它；首段留在结果链里走正常发送，其余段落逐条 `event.send()`。
 9. **保持包导入。** 插件以包形式加载，模块内用相对导入 `from .core...`；测试不得以顶层 `core` 导入（顶层同名包会遮蔽宿主模块，也容易被当成第三方依赖），一律用 `importlib` 按文件路径加载。
 10. **元数据与文档同步。** `metadata.yaml` 是插件识别依据，四个必填字段不能少；插件页展示的行为描述来自钩子 docstring，改行为要改 docstring；改配置项要同步 README 的两张配置表。
+11. **发送包装必须幂等，且只包一层。** `core/violation.py` 的 `install_guard` 用 `event.set_extra(GUARD_EXTRA)` 防重复；重复包装会让一次发送变成两次。打回重发必须调包装前的原方法，不能走回包装，否则同一条回复会被连环重发。
+12. **打回次数只有一个来源。** 超长打回与违规打回都读 `bounce_times`（默认 2，范围 1-5），不得各写一个常量；违规打回的额度写在 `event` 的 `BUDGET_EXTRA` 上，每次发送失败扣一次，用尽后异常原样上抛，由宿主记日志。改写请求一律 `contexts=[]`，产物不进下一轮上下文。
 
 ## 不要做
 

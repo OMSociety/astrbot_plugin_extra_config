@@ -73,6 +73,7 @@ def install() -> bool:
     if getattr(ConfigMetadataI18n, _PATCH_FLAG, False):
         return True
 
+    # 该方法名是宿主内部约定，没有公开替代；宿主升级时须复核。
     original = getattr(ConfigMetadataI18n, "convert_to_i18n_keys", None)
     if not callable(original):
         return False
