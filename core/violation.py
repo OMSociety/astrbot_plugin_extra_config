@@ -97,7 +97,3 @@ def install_guard(
     event.set_extra(GUARD_EXTRA, True)
     event.send = guarded
     return True
-
-    event.set_extra(GUARD_EXTRA, True)
-    event.send = guarded
-    return True
