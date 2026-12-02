@@ -5,7 +5,7 @@ short_desc: 机器人级附加配置，Markdown 清理、超长回复打回与�
 version: 1.1.0
 author: OMSociety
 repo: https://github.com/OMSociety/astrbot_plugin_extra_config
-category: 工具
+category: 平台适配器
 astrbot_version: ">=4.30.0"
 links:
   issues: https://github.com/OMSociety/astrbot_plugin_extra_config/issues
