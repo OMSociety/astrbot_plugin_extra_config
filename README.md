@@ -122,14 +122,10 @@ AstrBot WebUI → 插件市场 → 搜索「平台实例附加配置」。
 
 > **[查看更新日志 →](CHANGELOG.md)**
 
-## 支持与致谢
+## 支持
 
 如果这个插件对你有帮助，欢迎点亮 Star，有问题和建议请提交 [Issue](https://github.com/OMSociety/astrbot_plugin_extra_config/issues) 或 [Pull Request](https://github.com/OMSociety/astrbot_plugin_extra_config/pulls)。
 
-- [AstrBot](https://github.com/AstrBotDevs/AstrBot) 开源聊天机器人框架
+## 许可证与致谢
 
-## 许可证与作者
-
-本项目采用 [MIT-NA（MIT No Anthropic）许可证](LICENSE)。
-
-[@OMSociety](https://github.com/OMSociety)
+本项目由 [OMSociety](https://github.com/OMSociety) 维护，采用 [MIT-NA](LICENSE) 许可。第三方内容按各自许可使用。详见[来源与致谢](NOTICE.md)。
