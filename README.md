@@ -5,7 +5,7 @@
 
 [![Version](https://img.shields.io/github/v/tag/OMSociety/astrbot_plugin_extra_config?label=version)](CHANGELOG.md)
 [![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.0-6f42c1.svg)](https://github.com/AstrBotDevs/AstrBot)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-MIT--NA-green.svg)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/OMSociety/astrbot_plugin_extra_config)](https://github.com/OMSociety/astrbot_plugin_extra_config/stargazers)
 [![Issues](https://img.shields.io/github/issues/OMSociety/astrbot_plugin_extra_config)](https://github.com/OMSociety/astrbot_plugin_extra_config/issues)
 
@@ -130,6 +130,6 @@ AstrBot WebUI → 插件市场 → 搜索「平台实例附加配置」。
 
 ## 许可证与作者
 
-本项目采用 **MIT** 开源协议，见 [LICENSE](LICENSE)。
+本项目采用 [MIT-NA（MIT No Anthropic）许可证](LICENSE)。
 
 [@OMSociety](https://github.com/OMSociety)
